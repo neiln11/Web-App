@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+
+</head>
+<body>
+    <header>
+        <h1>ACME University</h1>
+        <div class="user-info">
+            <span>Welcome {{ current_user.username }}!</span>
+            <a href="{{ url_for('auth.logout') }}" class="btn-logout">Sign Out</a>
+        </div>
+    </header>
+
+    <main>
+        <h2>Your Courses</h2>
+
+
+        <table class="courses-table">
+            <thead>
+                <tr>
+                    <th>Course Name</th>
+                    <th>Teacher</th>
+                    <th>Time</th>
+                    <th>Students Enrolled</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for course in courses %}   
+                <tr>
+                    <td>{{ course.name }}</td>
+                    <td>{{ course.teacher.username }}</td>
+                    <td>{{ course.time }}</td>
+                    <td>{{ course.enrollments|length }}/{{ course.capacity }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </main>
+    
+</body>
+</html>
