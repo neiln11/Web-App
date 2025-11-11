@@ -1,15 +1,16 @@
-from app import db
+#DATABASE STRUCTURE
 from flask_login import UserMixin
+from extensions import db
 from werkzeug.security import generate_password_hash, check_password_hash
 
-class User(UserMixin, db.Model):
+class User(UserMixin, db.Model): #stores all users (students teachers admin) each has id, username, password, role
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(128))
-    role = db.Column(db.String(20), nullable=False)  # 'student', 'teacher', 'admin'
+    role = db.Column(db.Enum('student', 'teacher', 'admin', name='role_types'), nullable=False)  # 'student', 'teacher', 'admin'
     
-    # Relationships
+    # Relationships/Roles
     enrolled_courses = db.relationship('Enrollment', backref='student', foreign_keys='Enrollment.student_id')
     taught_courses = db.relationship('Course', backref='teacher', foreign_keys='Course.teacher_id')
     
@@ -19,7 +20,7 @@ class User(UserMixin, db.Model):
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
 
-class Course(db.Model):
+class Course(db.Model): #stores all courses each has id, name, teacher_id, time, capacity
     __tablename__ = 'courses'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)  # e.g., "CS 162"
@@ -38,7 +39,7 @@ class Course(db.Model):
     def is_full(self):
         return self.current_enrollment >= self.capacity
 
-class Enrollment(db.Model):
+class Enrollment(db.Model): #links students to courses
     __tablename__ = 'enrollments'
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
