@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <header>
+        <h1>ACME University</h1>
+        <div class="user-info">
+            <span>Welcome Dr. {{ current_user.username }}!</span>
+            <a href="{{ url_for('auth.logout') }}" class="btn-logout">Sign Out</a>
+        </div>
+    </header>
+
+    <main>
+        <h2>Your Courses</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <table class="courses-table">
+            <thead>
+                <tr>
+                    <th>Course Name</th>
+                    <th>Teacher</th>
+                    <th>Time</th>
+                    <th>Students Enrolled</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if courses %}
+                    {% for course in courses %}
+                    <tr class="clickable-row" onclick="window.location.href='{{ url_for('teacher.grades', course_id=course.id) }}'">
+                        <td>{{ course.name }}</td>
+                        <td>{{ course.teacher.username }}</td>
+                        <td>{{ course.time }}</td>
+                        <td>{{ course.enrollments|length }}/{{ course.capacity }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center;">No courses assigned</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </main>
+</body>
+</html>

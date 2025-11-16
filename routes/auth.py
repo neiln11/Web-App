@@ -35,8 +35,14 @@ def login():
             return redirect(url_for('auth.login'))
 
         login_user(user) #create session
-        #next_page = request.args.get('next')
-        return redirect(url_for('student.dashboard'))
+
+        # Redirect based on user role
+        if user.role == 'teacher':
+            return redirect(url_for('teacher.dashboard'))
+        elif user.role == 'student':
+            return redirect(url_for('student.dashboard'))
+        else:  # admin
+            return redirect(url_for('admin.index'))
     
     return render_template('login.html')
 
