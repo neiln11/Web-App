@@ -15,7 +15,14 @@ def load_user(user_id):
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for('student.dashboard'))
+        if current_user.role == 'student':
+            return redirect(url_for('student.dashboard'))
+        elif current_user.role == 'teacher':
+            return redirect(url_for('teacher.dashboard'))
+        elif current_user.role == 'admin':
+            return redirect(url_for('admin.dashboard'))
+        else:
+            return redirect(url_for('auth.login'))
 
     if request.method == 'POST': #form submission
         username = request.form.get('username')  #get username/password
@@ -36,7 +43,15 @@ def login():
 
         login_user(user) #create session
         #next_page = request.args.get('next')
-        return redirect(url_for('student.dashboard'))
+        if user.role == 'student':
+            return redirect(url_for('student.dashboard'))
+        elif user.role == 'teacher':
+            return redirect(url_for('teacher.dashboard'))
+        elif user.role == 'admin':
+            return redirect(url_for('admin.index'))
+        else:
+            flash('Invalid user role', 'error')
+            return redirect(url_for('auth.login'))
     
     return render_template('login.html')
 

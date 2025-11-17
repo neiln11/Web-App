@@ -11,8 +11,12 @@ class User(UserMixin, db.Model): #stores all users (students teachers admin) eac
     role = db.Column(db.Enum('student', 'teacher', 'admin', name='role_types'), nullable=False)  # 'student', 'teacher', 'admin'
     
     # Relationships/Roles
-    enrolled_courses = db.relationship('Enrollment', backref='student', foreign_keys='Enrollment.student_id')
+    enrollments = db.relationship('Enrollment', backref='student', foreign_keys='Enrollment.student_id', lazy='dynamic', cascade='all, delete-orphan')
     taught_courses = db.relationship('Course', backref='teacher', foreign_keys='Course.teacher_id')
+
+    @property
+    def enrolled_courses(self):
+        return [enrollment.course for enrollment in self.enrollments]
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
