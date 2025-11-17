@@ -4,10 +4,20 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>{% block title %}ACME University{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    {% block head_resources %}{% endblock %}
 </head>
 <body>
-    <h1> Coures Page In Progress....</h1>
-    
+    {% block content %}{% endblock %}  
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 ACME University. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/student.js') }}"></script>
+    {% block scripts %}{% endblock %}   
 </body>
 </html>
