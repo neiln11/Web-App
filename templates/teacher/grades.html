@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.name }} - Grades{% endblock %}
+
+{% block content %}
+    <header>
+        <div class="user-info left">
+            <a href="{{ url_for('teacher.dashboard') }}" style="color: #1565c0; text-decoration: underline; font-weight: 500;">← Back to Courses</a>
+        </div>
+        <h1>ACME University</h1>
+        <div class="user-info right">
+            <a href="{{ url_for('auth.logout') }}" class="btn-logout">Sign out</a>
+        </div>
+    </header>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <ul class="flashes {{ category }}"><li>{{ message }}</li></ul>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h2 style="color: white; margin-bottom: 25px; text-align: center; font-size: 24px;">{{ course.name }} - Student Grades</h2>
+
+        <div class="dashboard-tabs">
+            <table class="courses-table grades-table">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Grade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if enrollments %}
+                        {% for enrollment in enrollments %}
+                        <tr>
+                            <td>{{ enrollment.student.username }}</td>
+                            <td class="editable-grade" data-enrollment-id="{{ enrollment.id }}">
+                                {{ enrollment.grade }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="2" style="text-align: center;">No students enrolled</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/teacher.js') }}"></script>
+{% endblock %}

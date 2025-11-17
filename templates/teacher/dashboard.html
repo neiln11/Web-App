@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+    <header>
+        <div class="user-info left">
+            <span>Welcome <strong>{{ current_user.username }}</strong>!</span>
+        </div>
+        <h1>ACME University</h1>
+        <div class="user-info right">
+            <a href="{{ url_for('auth.logout') }}" class="btn-logout">Sign out</a>
+        </div>
+    </header>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <ul class="flashes {{ category }}"><li>{{ message }}</li></ul>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h2 style="color: white; margin-bottom: 25px; text-align: center; font-size: 24px;">Your Courses</h2>
+
+        <div class="dashboard-tabs">
+            <table class="courses-table">
+                <thead>
+                    <tr>
+                        <th>Course Name</th>
+                        <th>Time</th>
+                        <th>Students Enrolled</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if courses %}
+                        {% for course in courses %}
+                        <tr class="clickable-row" data-href="{{ url_for('teacher.grades', course_id=course.id) }}">
+                            <td>{{ course.name }}</td>
+                            <td>{{ course.time }}</td>
+                            <td>{{ course.current_enrollment }}/{{ course.capacity }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="3" style="text-align: center;">No courses assigned</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        // Handle clickable rows
+        document.addEventListener('DOMContentLoaded', function() {
+            const clickableRows = document.querySelectorAll('.clickable-row');
+            clickableRows.forEach(row => {
+                row.style.cursor = 'pointer';
+                row.addEventListener('click', function() {
+                    window.location.href = this.dataset.href;
+                });
+            });
+        });
+    </script>
+{% endblock %}

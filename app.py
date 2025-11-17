@@ -8,6 +8,7 @@
 
 import os
 from flask import Flask, render_template, redirect, url_for, flash
+from flask_login import current_user
 from extensions import db, login_manager
 from models.models import Course, User, Enrollment
 from werkzeug.security import generate_password_hash
@@ -20,7 +21,6 @@ os.makedirs(instance_path, exist_ok=True)
 db_path = os.path.join(instance_path, 'university.db')
 
 app.config['SECRET_KEY'] = 'my-super-secret-key-for-development-only'
-# FIX 1: Use f-string for correct path injection
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{db_path}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
@@ -30,13 +30,11 @@ print(f"Database exists: {os.path.exists(db_path)}")
 # Initialize extensions
 db.init_app(app)
 login_manager.init_app(app)
-# FIX 2: Use blueprint name for login_view
 login_manager.login_view = 'auth.login' 
 
 @login_manager.unauthorized_handler
 def unauthorized():
     flash('Log in to access this page.', 'info')
-    # FIX 2: Use blueprint name in url_for
     return redirect(url_for('auth.login'))
 
 # Import and register blueprints
@@ -49,10 +47,22 @@ app.register_blueprint(admin.admin_bp)
 
 @app.route('/')
 def index():
+    if current_user.is_authenticated:
+        # Redirect authenticated users to their dashboard
+        if current_user.role == 'student':
+            return redirect(url_for('student.dashboard'))
+        elif current_user.role == 'teacher':
+            return redirect(url_for('teacher.dashboard'))
+        elif current_user.role == 'admin':
+            return redirect(url_for('admin.index'))
+    
+    # If not authenticated, go to login
     return redirect(url_for('auth.login'))
 
 def setup_test_data(app):
+    """Create test users and courses for development"""
     with app.app_context():
+        # Check if data already exists
         if User.query.filter_by(username='neil').first():
             print("Test data already exists. Skipping setup.")
             return
@@ -60,12 +70,15 @@ def setup_test_data(app):
         print("Creating test users/courses...")
 
         # --- 1. Create Users ---
+        
+        # Teachers
         teacher1 = User(username='Ammon Hepworth', role='teacher')
         teacher1.set_password('password')
         
-        teacher2 = User(username='susanwalker', role='teacher')
+        teacher2 = User(username='Susan Walker', role='teacher')
         teacher2.set_password('password')
 
+        # Students
         student_neil = User(username='neil', role='student')
         student_neil.set_password('password')
         
@@ -73,12 +86,12 @@ def setup_test_data(app):
         student_luffy.set_password('password')
         
         dummy_student = User(username='full_test', role='student')
-        dummy_student.set_password('pass')
+        dummy_student.set_password('password')
         
-        db.session.add_all([teacher1, teacher2, student_neil, student_luffy, dummy_student])
+        admin_user = User(username='admin', role='admin')
+        admin_user.set_password('password')
         
-        # NOTE: Committed later after courses are created.
-        # This simplifies the process and avoids repeated commits.
+        db.session.add_all([teacher1, teacher2, student_neil, student_luffy, dummy_student, admin_user])
 
         # --- 2. Create Courses ---
         course1 = Course(name='CS 106', teacher_id=None, time='MWF 2:00-2:50 PM', capacity=20)
@@ -87,34 +100,42 @@ def setup_test_data(app):
         course4 = Course(name='CS 162', teacher_id=None, time='TR 3:00-3:50 PM', capacity=10)
 
         db.session.add_all([course1, course2, course3, course4])
-        # Commit here to assign IDs to all Users and Courses simultaneously
+        
+        # Commit to assign IDs
         db.session.commit()
         
-        # --- 3. Assign Teacher IDs (Must be done after Course/User commits) ---
-        course1.teacher_id = teacher1.id
-        course2.teacher_id = teacher2.id
-        course3.teacher_id = teacher1.id
-        course4.teacher_id = teacher2.id
+        # --- 3. Assign Teacher IDs ---
+        course1.teacher_id = teacher1.id  # Ammon teaches CS 106
+        course2.teacher_id = teacher2.id  # Susan teaches Physics 121
+        course3.teacher_id = teacher1.id  # Ammon teaches Math 101
+        course4.teacher_id = teacher2.id  # Susan teaches CS 162
         
-        # --- 4. Create Enrollments (Explicitly using Enrollment class) ---
+        # --- 4. Create Enrollments ---
         
-        # Neil's Courses
-        Enrollment(student_id=student_neil.id, course_id=course1.id)
-        Enrollment(student_id=student_neil.id, course_id=course4.id)
-
-        # Luffy's Course
-        Enrollment(student_id=student_luffy.id, course_id=course2.id)
-
-        # Dummy Enrollment (Makes Physics 121 full)
-        Enrollment(student_id=dummy_student.id, course_id=course2.id)
-
-        # Final commit to save teacher associations and all Enrollment records
+        # Neil's enrollments
+        enrollment1 = Enrollment(student_id=student_neil.id, course_id=course1.id, grade=0)
+        enrollment2 = Enrollment(student_id=student_neil.id, course_id=course4.id, grade=0)
+        
+        # Luffy's enrollment
+        enrollment3 = Enrollment(student_id=student_luffy.id, course_id=course2.id, grade=0)
+        
+        # Dummy student to fill Physics 121
+        enrollment4 = Enrollment(student_id=dummy_student.id, course_id=course2.id, grade=0)
+        
+        db.session.add_all([enrollment1, enrollment2, enrollment3, enrollment4])
+        
+        # Final commit
         db.session.commit()
         
         print("\n--- Test Data Setup Complete ---")
-        print("Log in with student: neil / password")
-        print("Log in with student: mluffy / password")
-        print("Log in with teacher: Ammon Hepworth / password")
+        print("Students:")
+        print("  - neil / password")
+        print("  - mluffy / password")
+        print("Teachers:")
+        print("  - Ammon Hepworth / password")
+        print("  - Susan Walker / password")
+        print("Admin:")
+        print("  - admin / password")
         print("--------------------------------\n")
 
 
@@ -122,8 +143,29 @@ def setup_test_data(app):
 def test_db():
     """Debug route to check database contents"""
     users = User.query.all()
-    user_list = [f"ID: {u.id}, Username: {u.username}" for u in users]
-    return f"<h1>Users in Database:</h1><ul>{''.join([f'<li>{u}</li>' for u in user_list])}</ul>"
+    courses = Course.query.all()
+    enrollments = Enrollment.query.all()
+    
+    output = "<h1>Database Contents</h1>"
+    
+    output += "<h2>Users:</h2><ul>"
+    for u in users:
+        output += f"<li>ID: {u.id}, Username: {u.username}, Role: {u.role}</li>"
+    output += "</ul>"
+    
+    output += "<h2>Courses:</h2><ul>"
+    for c in courses:
+        teacher_name = c.teacher.username if c.teacher else "None"
+        output += f"<li>ID: {c.id}, Name: {c.name}, Teacher: {teacher_name}, Enrolled: {c.current_enrollment}/{c.capacity}</li>"
+    output += "</ul>"
+    
+    output += "<h2>Enrollments:</h2><ul>"
+    for e in enrollments:
+        output += f"<li>Student: {e.student.username}, Course: {e.course.name}, Grade: {e.grade}</li>"
+    output += "</ul>"
+    
+    return output
+
 
 if __name__ == '__main__':
     with app.app_context():
