@@ -12,6 +12,11 @@ from flask_login import current_user
 from extensions import db, login_manager
 from models.models import Course, User, Enrollment
 from werkzeug.security import generate_password_hash
+# Import standard blueprints EXCEPT for the custom 'admin' blueprint
+from routes import auth, student, teacher, api 
+# Import the Flask-Admin initialization function
+from routes.admin import init_admin
+
 
 # Initialize Flask app
 app = Flask(__name__)
@@ -23,6 +28,9 @@ db_path = os.path.join(instance_path, 'university.db')
 app.config['SECRET_KEY'] = 'my-super-secret-key-for-development-only'
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{db_path}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Optional: Set Flask-Admin theme
+app.config['FLASK_ADMIN_SWATCH'] = 'flatly' 
+
 
 print(f"Database location: {db_path}")
 print(f"Database exists: {os.path.exists(db_path)}")
@@ -37,13 +45,17 @@ def unauthorized():
     flash('Log in to access this page.', 'info')
     return redirect(url_for('auth.login'))
 
-# Import and register blueprints
-from routes import auth, student, teacher, admin
+# Import and register non-admin blueprints
+from routes import auth, student, teacher, api
 
 app.register_blueprint(auth.auth_bp)
 app.register_blueprint(student.student_bp)
 app.register_blueprint(teacher.teacher_bp)
-app.register_blueprint(admin.admin_bp)
+app.register_blueprint(api.api_bp)  # Register API blueprint
+
+# --- Initialize Flask-Admin ---
+# This initializes the Flask-Admin interface
+init_admin(app) 
 
 @app.route('/')
 def index():
@@ -54,6 +66,7 @@ def index():
         elif current_user.role == 'teacher':
             return redirect(url_for('teacher.dashboard'))
         elif current_user.role == 'admin':
+            # IMPORTANT: Flask-Admin index is registered with endpoint 'admin.index'
             return redirect(url_for('admin.index'))
     
     # If not authenticated, go to login
@@ -105,22 +118,29 @@ def setup_test_data(app):
         db.session.commit()
         
         # --- 3. Assign Teacher IDs ---
-        course1.teacher_id = teacher1.id  # Ammon teaches CS 106
-        course2.teacher_id = teacher2.id  # Susan teaches Physics 121
-        course3.teacher_id = teacher1.id  # Ammon teaches Math 101
-        course4.teacher_id = teacher2.id  # Susan teaches CS 162
+        # Assuming Ammon is ID 1 and Susan is ID 2 based on insertion order (but rely on .id for robustness)
+        ammon = User.query.filter_by(username='Ammon Hepworth').first()
+        susan = User.query.filter_by(username='Susan Walker').first()
+        neil = User.query.filter_by(username='neil').first()
+        luffy = User.query.filter_by(username='mluffy').first()
+        dummy = User.query.filter_by(username='full_test').first()
+
+        course1.teacher_id = ammon.id  # Ammon teaches CS 106
+        course2.teacher_id = susan.id  # Susan teaches Physics 121
+        course3.teacher_id = ammon.id  # Ammon teaches Math 101
+        course4.teacher_id = susan.id  # Susan teaches CS 162
         
         # --- 4. Create Enrollments ---
         
         # Neil's enrollments
-        enrollment1 = Enrollment(student_id=student_neil.id, course_id=course1.id, grade=0)
-        enrollment2 = Enrollment(student_id=student_neil.id, course_id=course4.id, grade=0)
+        enrollment1 = Enrollment(student_id=neil.id, course_id=course1.id, grade=0)
+        enrollment2 = Enrollment(student_id=neil.id, course_id=course4.id, grade=0)
         
         # Luffy's enrollment
-        enrollment3 = Enrollment(student_id=student_luffy.id, course_id=course2.id, grade=0)
+        enrollment3 = Enrollment(student_id=luffy.id, course_id=course2.id, grade=0)
         
         # Dummy student to fill Physics 121
-        enrollment4 = Enrollment(student_id=dummy_student.id, course_id=course2.id, grade=0)
+        enrollment4 = Enrollment(student_id=dummy.id, course_id=course2.id, grade=0)
         
         db.session.add_all([enrollment1, enrollment2, enrollment3, enrollment4])
         

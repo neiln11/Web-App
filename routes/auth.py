@@ -20,7 +20,7 @@ def login():
         elif current_user.role == 'teacher':
             return redirect(url_for('teacher.dashboard'))
         elif current_user.role == 'admin':
-            return redirect(url_for('admin.dashboard'))
+            return redirect(url_for('admin_panel.index'))  # ← ONLY CHANGE THIS LINE
         else:
             return redirect(url_for('auth.login'))
 
@@ -48,7 +48,7 @@ def login():
         elif user.role == 'teacher':
             return redirect(url_for('teacher.dashboard'))
         elif user.role == 'admin':
-            return redirect(url_for('admin.index'))
+            return redirect(url_for('admin.index'))  #changed to admin_panel to avoid conflict with admin blueprint
         else:
             flash('Invalid user role', 'error')
             return redirect(url_for('auth.login'))
